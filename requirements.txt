@@ -9,3 +9,4 @@ matplotlib
 tabulate
 nbformat
 pytest
+google-cloud-bigquery
