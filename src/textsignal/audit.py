@@ -171,7 +171,11 @@ def attach_raw(sample: pd.DataFrame, find_archive) -> pd.DataFrame:
     return sample.assign(raw=raw, next_record=after)
 
 
+def sample_hash(lines) -> str:
+    """Six characters that identify a drawn sample, so that answers cannot be applied to another one."""
+    return hashlib.sha256("\n".join(lines).encode()).hexdigest()[:6]
+
+
 def sample_code(check: pd.DataFrame) -> str:
-    """Six characters that identify a drawn sample as the reader read it."""
-    joined = "\n".join(f"{r.id}|{r.session}|{r.line}|{r.symbol}|{r.category}|{r.text}" for r in check.itertuples())
-    return hashlib.sha256(joined.encode()).hexdigest()[:6]
+    """The code of a sample of filings as the reader read them."""
+    return sample_hash(f"{r.id}|{r.session}|{r.line}|{r.symbol}|{r.category}|{r.text}" for r in check.itertuples())

@@ -46,3 +46,13 @@ def test_every_query_names_its_days():
     words = re.compile(re.search(r"DocumentIdentifier, r'(.+?)'\)", sql)[1])
     assert words.search("https://x.com/companies/alpha-steel-wins-large-order-123.html")
     assert not words.search("https://x.com/articleshow/51234567.cms")
+
+
+def test_spending_is_recorded(tmp_path):
+    from textsignal import newsaudit
+    book = tmp_path / "ledger.csv"
+    for _ in range(2):
+        newsaudit.query_frame(Client(5e9), "SELECT 1", 25, ["site", "articles"], book)
+    with pytest.raises(RuntimeError):
+        newsaudit.query_frame(Client(30e9), "SELECT 1", 25, ["site"], book)
+    assert abs(newsaudit.spent(book) - 10) < 1e-6

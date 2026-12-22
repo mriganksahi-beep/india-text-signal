@@ -216,3 +216,25 @@ The text score has four parts, fixed in kind now and in detail before Lesson 3: 
   - *Also noted.* On an average day only 7% to 16% of the top 100 file anything with content, by the crude marker, in the years from 2016 other than 2022.
   - *Consequence, as fixed in advance:* the project does not go on to Lesson 2 with this source. GDELT is assessed next, before any return is examined.
 - **2026-12-22.** Rules for Lesson 1b (GDELT) written before any GDELT data had been seen. The author chose to collect company, theme and market news together and to test company news first, and approved the six themes. That GDELT gives titles only from September 2019 was learned from its published documentation while the rules were being written.
+- **2026-12-22.** **Setup check for Lesson 1b.** The listed websites supplied 5,390 articles on 9 March 2016 and 4,464 on 12 March 2025. In 2016 none had a title and 94% had a link of at least four words; in 2025 all had a title. One website, Business Standard, fell from 1,253 articles to 42. No company was looked at.
+- **2026-12-22.** **Details of Lesson 1b fixed before any article about a company had been seen.** The four rules and their thresholds are unchanged. Each choice below either makes a definition exact or makes a rule harder to pass, except where stated.
+  - *Articles collected:* only those from a listed website or mentioning a place in India. A foreign article that names a company without mentioning India is not counted. This can only lower G2.
+  - *Themes are not collected now.* They account for more than half of the cost, and no rule of this lesson uses them. They will be collected for their own lesson.
+  - *A sampled week* runs from Friday 8 pm to Friday 8 pm and has at least three sessions. One is drawn from each quarter with a fixed seed.
+  - *G1* counts only each session's own day, not the weekend before it, which could otherwise hide a gap.
+  - *Round-ups:* an article that merely lists more than five of our stocks among its organisations, without naming them in its title or link, is attributed to none of them.
+  - *Brokers:* "Buy X, says broker Y" is attributed to X and not to Y.
+  - *Names* are taken from the index provider's announcements and constituent list, not from the filings, because these already cover every member since 2010. Ordinary words used as names ("Titan", "Trent") need a listed website and a business word beside them. The list is `reference/company_names.csv`. The author approves it before coverage is measured, and it is then fixed.
+  - *Two classes of shares in one company* (Tata Motors and its DVR shares) share the same news. This can raise G2 by at most one stock.
+  - *Checking G3.* An article is right if the company named is the listed company and the article reports something about it. It is wrong if it concerns another firm, a parent or a namesake, or if the company appears only in passing.
+  - *Also reported, without a verdict:* each website's share of the news by year, because the setup check showed that the mix changes.
+- **2026-12-22.** **Independent review of Lesson 1b, before any article about a company was collected.** It found five blocking faults and nine lesser ones. All were corrected, and the changes that touch the rules are these.
+  - *G1 is made stricter.* As first written, "usual" meant the median of the 41 surrounding sessions, so an outage of 21 sessions or more would have become its own idea of normal and passed unseen. A session must now also reach a quarter of the median of the whole period.
+  - *Matching.* Possessives ("HDFC Bank's") had been lost or given to the wrong company, and names had been joined across commas ("HDFC, Bank of Baroda"). Website names at the end of titles are now ignored. Ordinary words used as names now always need a business word beside them, as stated above; an undisclosed exception was removed. About ninety names and blocked phrases were added.
+  - *How well it does.* On 283 invented headlines chosen to be difficult, about 98% of attributions are right and about 91% of the companies named are found. The corrections were made with these headlines in view, so this is not an estimate of G3.
+  - *"Local" names* need a listed website. A mention of India is not enough, which is stricter than the definition above.
+  - *G4* counts only words made of letters.
+  - *If G3 fails,* the first repair will be to use only articles that name the company in their title or link, since articles that merely list it among their organisations are the likeliest to mention it in passing. A repaired version is judged on 200 new articles, never on those already checked.
+  - *One website added:* bqprime.com, a later name of bloombergquint.com. The setup check had used the list without it.
+  - *Expected loss:* from November 2025 the name "Tata Motors" belongs to the commercial-vehicle company, which may not enter the universe until July 2026. Until then plain "Tata Motors" articles are attributed to no stock.
+  - *Rehearsal.* The whole three-run procedure was carried out with an artificial price file and a stand-in for BigQuery.
