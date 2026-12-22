@@ -108,6 +108,68 @@ Synthetic daily files are built with known filings and with planted faults: a mi
 
 ---
 
+## 2b. Lesson 1b: is GDELT a usable source of news about these stocks?
+
+*Written on 22 December 2026, before any GDELT data had been seen.*
+
+**Why this lesson.** Lesson 1 rejected the archive of announcements, and the consequence fixed in advance was to assess GDELT. GDELT is a free, continuous record of the world's online news. For each article it gives the time it was seen, the website, the link, the organisations named, the themes and a tone score. It does not give the article's text, and it has given the title only since September 2019.
+
+**No return is loaded in this lesson.**
+
+### What is collected, and what is tested
+
+News is collected in three layers, because the layers can enter a ranking in different ways.
+
+| Layer | How it can rank stocks | Role |
+|---|---|---|
+| **Company:** articles naming the company | Directly, since it differs from stock to stock | The main test |
+| **Theme:** six themes fixed below | Only when multiplied by each stock's exposure to the theme | A later lesson of its own |
+| **Market:** all business news from the listed Indian websites | Not at all by itself: one number shared by every stock leaves their order unchanged | A yardstick, so that a company's news is measured against that day's average |
+
+**The six themes**, fixed now so that none can be chosen by its result: crude oil; the rupee; RBI interest rates; technology spending in the United States; United States drug regulation; China and metals. Exposure will be measured from past data only. No other theme is tested in this project without a dated amendment.
+
+### Definitions
+
+- **Period:** sessions from March 2015 to November 2026. GDELT's present format begins in February 2015.
+- **Listed websites:** the fixed list of Indian news websites in `textsignal.gdelt.SITES`.
+- **Day of an article:** the time at which GDELT first saw it, in Indian time. An article seen after 8 pm belongs to the next session. An article seen on a day without trading belongs to the next session.
+- **Company names:** taken from the company's own filings as they stood at the time, with common short forms. The author approves the list of short forms before coverage is measured, and it is then fixed.
+- **Attributed article:** an article in which GDELT names the company, or whose title or link contains its name. If the name is also an ordinary word or belongs to other firms abroad, the article must come from a listed website or mention India.
+- **Sampled weeks:** one week from each quarter, drawn at random with a fixed seed, so that the cost stays within the free allowance. G2 to G4 use these weeks; G1 uses every session.
+
+### Hypotheses and rules
+
+| | Claim | Passes if |
+|---|---|---|
+| **G1** | The source is continuous | On at least 98% of sessions, and at least 95% in every year, the listed websites supply at least a quarter of their usual number of articles (the median of the 41 surrounding sessions) |
+| **G2** | The largest stocks are covered | In every year from 2016, in the average sampled week, at least 60% of the top 100 have an attributed article |
+| **G3** | The articles concern the right company | Of 200 attributed articles drawn in equal numbers from each year and checked by the author, at least 180 are about the company named |
+| **G4** | There are words to read | In every year from 2016, at least 80% of attributed articles have a title, or a link containing at least four words |
+
+**Verdict.**
+
+- If all four pass, GDELT becomes the main source.
+- If only G3 fails, the matching may be repaired and rerun on a new sample. Each attempt is logged.
+- If only G4 fails, GDELT may be used for attention and its own tone score, but not for a language model.
+- If G1 or G2 fails, GDELT is rejected as the main source. The author then decides, in a dated amendment and still before any return is examined, whether to stop or to use the announcements for the years in which they are complete.
+
+### Reported without a verdict
+
+- Coverage of the top 200, and the share of articles that go to the ten most covered companies. Attention that merely measures size would show here.
+- The number of articles from each listed website by year. A rise may mean more websites, not more news.
+- Repeated articles: the same title on several websites.
+- The share of the 200 checked articles that only report a move in the share price. Such articles tell us what the chart already shows.
+
+### Setup check
+
+Before the lesson's code is written, one short notebook asks BigQuery what the queries would cost, which is free, and counts the articles from the listed websites on two single days. It looks at no company. Its purpose is to fix the technical design, not the rules above.
+
+### Consequence for the periods
+
+If GDELT is accepted, the text score can be trained only from March 2015, and titles exist only from September 2019. The development years would then be shorter, and the periods in section 1.2 must be amended before Lesson 2.
+
+---
+
 ## 3. Later lessons, in outline
 
 Each receives its own full entry here before it is coded.
@@ -153,3 +215,4 @@ The text score has four parts, fixed in kind now and in detail before Lesson 3: 
   - *What passes.* From 2011 to 2020, 99.8% of sessions are usable, and every year from 2016 except 2022 meets L1c.
   - *Also noted.* On an average day only 7% to 16% of the top 100 file anything with content, by the crude marker, in the years from 2016 other than 2022.
   - *Consequence, as fixed in advance:* the project does not go on to Lesson 2 with this source. GDELT is assessed next, before any return is examined.
+- **2026-12-22.** Rules for Lesson 1b (GDELT) written before any GDELT data had been seen. The author chose to collect company, theme and market news together and to test company news first, and approved the six themes. That GDELT gives titles only from September 2019 was learned from its published documentation while the rules were being written.
