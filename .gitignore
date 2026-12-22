@@ -1,0 +1,20 @@
+# Market data lives on Drive (see india-ml-vs-factors), never in this repository.
+data/
+*.parquet
+*.zip
+__pycache__/
+*.egg-info/
+.pytest_cache/
+.ipynb_checkpoints/
+.cache/
+
+# Local dry runs on artificial data, and the local trial log
+results/*_dry_run*/
+results/trial_log.csv
+
+
+# Raw or parsed announcement text must never be committed
+An*.txt
+an*.txt
+*.csv.gz
+results/**/*_text.*

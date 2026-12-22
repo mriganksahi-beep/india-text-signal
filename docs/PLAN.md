@@ -1,0 +1,138 @@
+# Research log and plan
+
+**Question.** Does the text of company announcements, read by language models, add predictive information for Indian stocks beyond what prices already give?
+
+This file is written before any project code. Hypotheses and confirmation rules are fixed here before each lesson runs. Later changes are added as dated entries; earlier entries are not rewritten.
+
+Status: **in force from its first commit, 22 December 2026.**
+
+---
+
+## 1. Design common to all lessons
+
+### 1.1 Data
+
+- **Text.** The daily announcements file (`An*.txt`) inside NSE's PR archive, already downloaded by `india-ml-vs-factors`. Nothing new is scraped.
+- **Prices, membership and costs.** The `imvf` data layer, unchanged.
+- **Universe.** The 200 most traded point-in-time Nifty 500 members, chosen each January and July exactly as in `nn-market-geometry`. The "top 100" are those with selection rank 1 to 100.
+- **Baseline.** The frozen price signal (the "stack") of `nn-market-geometry`, unchanged.
+- **Target.** The five-session forward return, entered one session after the signal.
+- **Yardstick.** The daily Spearman rank correlation (IC), with a circular block bootstrap of 60-session blocks and 2,000 resamples.
+
+### 1.2 Periods
+
+| Period | Use |
+|---|---|
+| 2011–2015 | Trains the text score |
+| 2016–2020 | Development. Tests of text added to price begin in 2017, so that the weights come from earlier years only |
+| 2021–November 2026 | Sealed. Opened once, after the freeze |
+
+The sealed block is unseen **for text**, not for prices: 2021–2023 was used to develop the price signal and 2024–2026 to test it. The two halves will be reported separately as well as together. Until the block is opened, no text feature may be compared with any return in it. Counting filings there is allowed, because it involves no return.
+
+The live paper-trading record is the final judge.
+
+### 1.3 Timing
+
+The daily file closes after 4 pm and does not time individual filings. The rule must therefore apply to whole files.
+
+**Rule.** The decision point is the evening of session *t*, after that day's file has been written. The signal may use the files of session *t* and earlier. The trade is made at the close of session *t*+1, almost a full day later.
+
+- A file written after midnight at the end of its session, or later, counts only from the session that follows its writing.
+- This replaces the project's first wording, "anything published after 3:30 pm counts from the next session". That wording protected against trading on text before it was public. The new rule gives the same protection, because no trade happens until the next session's close.
+
+### 1.4 Language models
+
+- The model that carries a verdict must have a knowledge cutoff before the year it reads. ChronoBERT and ChronoGPT, which are issued in yearly versions, are the candidates; the version for year *Y* is the one trained on text up to the end of *Y*−1.
+- A modern model may be reported for comparison, with company names masked. It cannot carry a verdict.
+- Model licences are checked and recorded before use.
+
+### 1.5 Discipline
+
+1. Hypotheses and rules are entered here before code.
+2. Every notebook first runs on synthetic data with a planted answer, and on synthetic data with nothing planted.
+3. An independent reviewer reads the code before any run on real data.
+4. Null results are reported in full.
+5. No announcement text or raw NSE file is committed to the repository. Only code, counts and results are published.
+
+### 1.6 What was already known when this plan was written
+
+On 22 December 2026, 20 daily files were opened to survey the source: 16 from February or May, when many results are filed, and 4 from quieter months. Only filings were counted; no return was examined. The survey found:
+
+- announcement text present on every sampled day from 2010 to 2026, in files written between 4:11 and 4:51 pm;
+- one defective day, 15 September 2022, whose file held almost only fund notices;
+- filings by 20 to 48 of the 100 most traded stocks on each usable day from 2016 onwards;
+- short text, with a median of 15 to 45 words;
+- in some files from 2013 to 2018, the filing's category printed inside the company's name, which the reader must repair.
+
+The thresholds in Lesson 1 were therefore set with this sample in view.
+
+---
+
+## 2. Lesson 1: is the archive complete enough to test on?
+
+**Why this comes first.** A missing file and a quiet day look the same unless they are told apart. If gaps were read as "no news", every later result would be unreliable.
+
+**No return is loaded in this lesson.**
+
+### Definitions
+
+- **Session:** a trading day in the price data, January 2011 to November 2026.
+- **Filing:** one record in the daily file, excluding notices from mutual funds and exchange-traded funds, from issuers whose symbol trades only as debt or another non-equity series, and from companies on NSE's separate platform for small firms (SME).
+- **Universe stock:** a member of the point-in-time top 200 on that session.
+- **Usable file:** a file that is present, belongs to its session, and contains filings by at least five different universe stocks.
+- **Matched filing:** a filing whose symbol, read as of its date, leads to a `stock_id` in the price data. Suspended companies count in the total. A symbol that cannot be identified at all counts as unmatched.
+- **Coverage in five sessions:** a stock counts as covered on session *t* if it has at least one filing in the files of sessions *t*−4 to *t*. An unusable file contributes no filings, so gaps lower the measure rather than flatter it.
+
+### Hypotheses and rules
+
+| | Claim | Passes if |
+|---|---|---|
+| **L1a** | The archive has few gaps | At least 98% of sessions have a usable file, and at least 95% in every single year |
+| **L1b** | Filings can be tied to stocks | At least 95% of filings are matched |
+| **L1c** | The largest stocks file often enough | In every year from 2016, on an average day, at least 60% of the top 100 have filed within the last five sessions |
+| **L1d** | The reader splits the file correctly | Of 200 matched filings, drawn at random in equal numbers from each year and checked by the author against the raw file, at least 190 have the right stock and the right text |
+
+**Verdict.** The source is accepted only if all four pass. If L1b or L1d fails, the reader may be repaired and rerun, and each attempt is logged. If L1a or L1c fails, the project stops and GDELT is assessed before any return is examined.
+
+### Reported without a verdict
+
+- Filings per stock and per year, by type of filing.
+- The share of filings with real content, as opposed to routine notices.
+- The time each file was written. A file written after its own session's date is treated as available only from the session after it was written.
+- Lines that look like the start of a filing but were not read as one, because a check of filings that were found cannot reveal filings that were missed.
+- A list of every unusable session. These are marked *unknown*, never *no news*.
+
+### Dry run
+
+Synthetic daily files are built with known filings and with planted faults: a missing file, a file holding only fund notices, a category printed inside a company name, a renamed symbol, a filing that runs over several lines, and the change of layout in recent years, in which the gap before the symbol shrinks from four spaces to one. The reader must recover every filing and flag every fault.
+
+---
+
+## 3. Later lessons, in outline
+
+Each receives its own full entry here before it is coded.
+
+| Lesson | Question | Returns used |
+|---|---|---|
+| 2 | Does the language model read filings as an analyst does? Judged against about 300 filings from 2011–2020, labelled by the author without sight of returns, and against a simple word list | None |
+| 3 | Does one text score rank next week's returns by itself? | 2011–2020 |
+| 4 | Does it improve the frozen price signal? Two main tests: top 200 and top 100 | 2016–2020 |
+| 5 | Does any gain survive costs, under the existing trading rule with no new search? | 2017–2020 |
+| Freeze and sealed test | Does it hold on 2021–2026? | Opened once |
+
+The text score has four parts, fixed in kind now and in detail before Lesson 3: tone, type of event, unusual filing activity, and whether a recent price move came with news.
+
+---
+
+## 4. Decisions taken by the author, 22 December 2026
+
+| | Decision | Choice |
+|---|---|---|
+| A | When a day's file counts | The evening of its own session, with the trade at the next session's close (section 1.3) |
+| B | The sealed block | 2021 to November 2026 (section 1.2) |
+| C | Use of the archive already held | Used for this private analysis while written permission is sought from NSE. Nothing new is scraped for this project, and no text is published |
+
+## 5. Log
+
+- **2026-12-22.** Source survey completed on 20 daily files. First draft of this plan written.
+- **2026-12-22.** Decisions A, B and C taken. The definitions of Lesson 1 were made exact after a second look at the layout of the same 20 files. No return was examined and no further file was opened. Plan committed.
