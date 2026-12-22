@@ -1,0 +1,11 @@
+# Colab has all of these preinstalled. The data layer and the universe rule come from india-ml-vs-factors and
+# nn-market-geometry, cloned next to this repository.
+numpy
+pandas
+pyarrow
+pyyaml
+scipy
+matplotlib
+tabulate
+nbformat
+pytest

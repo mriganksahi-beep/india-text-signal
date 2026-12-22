@@ -136,3 +136,14 @@ The text score has four parts, fixed in kind now and in detail before Lesson 3: 
 
 - **2026-12-22.** Source survey completed on 20 daily files. First draft of this plan written.
 - **2026-12-22.** Decisions A, B and C taken. The definitions of Lesson 1 were made exact after a second look at the layout of the same 20 files. No return was examined and no further file was opened. Plan committed.
+- **2026-12-22.** Lesson 1 code written and dry-run on an artificial archive: every planted filing and fault was recovered, and a deliberately poor archive was rejected. An independent review, made before any run on the full archive, found two blocking faults and eight lesser ones, all corrected:
+  - a passing failure of Google Drive was recorded as a permanent gap; it is now retried, and if it persists the run stops;
+  - some damaged archives stopped the program; they are now recorded as unreadable;
+  - in roughly one filing in 200 the category was separated from the text at the wrong place;
+  - ordinary lines containing a capitalised word and a colon could have been read as filings, and the count of missed filings was too weak;
+  - a symbol whose shares first trade only later was left out of the total of L1b. It now counts as unmatched, as the definition requires;
+  - copies of an archive made by Drive, files that repeat an earlier day, and files written a day late are now handled explicitly;
+  - the notebook no longer saves its outputs, because the hand check displays announcement text;
+  - the author's answers to the hand check are tied to the sample they judge.
+
+  The rules and thresholds are unchanged. The review used the same 20 files as the survey. None of them falls in 2025, although the layout changed between February 2024 and May 2026, so that year deserves attention in the hand check.

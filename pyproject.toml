@@ -1,0 +1,16 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "textsignal"
+version = "0.1.0"
+description = "Does the text of Indian company announcements add to a price signal?"
+requires-python = ">=3.11"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src", "../nn-market-geometry/src", "../india-ml-vs-factors/src"]
