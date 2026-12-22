@@ -41,7 +41,8 @@ def fetch(path: Path, get, query: str = "") -> pd.DataFrame:
     """The table at ``path``, or the result of ``get()``, which is then saved there, so nothing is paid for twice.
 
     A fingerprint of the query is kept beside the table. If the query has changed since, the run stops rather than reuse
-    old data silently or buy new data unasked. An empty answer is never saved."""
+    old data silently or buy new data unasked. An empty answer is saved only for a week in which the daily counts,
+    collected separately, also show no article at all: then the source itself was down. Otherwise it is an error."""
     path = Path(path)
     mark, code = path.with_suffix(".query"), hashlib.sha256(query.encode()).hexdigest()[:16]
     if path.exists() and mark.exists():
@@ -50,13 +51,28 @@ def fetch(path: Path, get, query: str = "") -> pd.DataFrame:
         return pd.read_parquet(path)
     df = get()
     if not len(df):
-        raise RuntimeError(f"nothing was found for {path.name}; nothing was saved")
+        if not source_was_down(path):
+            raise RuntimeError(f"nothing was found for {path.name}; nothing was saved")
+        print(f"{path.stem}: GDELT itself holds no article for this week. It counts as a week without news.")
     path.parent.mkdir(parents=True, exist_ok=True)
     tmp = path.with_suffix(".tmp")
     df.to_parquet(tmp, index=False)
     os.replace(tmp, path)
     mark.write_text(code)
     return df
+
+
+def source_was_down(path: Path) -> bool:
+    """Do the saved daily counts show no article on any of the seven days of this week's file?"""
+    path = Path(path)
+    book = path.parent / "counts.parquet"
+    if not path.stem.startswith("week_") or not book.exists():
+        return False
+    monday, c = pd.to_datetime(path.stem[5:], format="%Y%m%d"), pd.read_parquet(book)
+    day = pd.to_datetime(c["day"])
+    inside = day.between(monday - pd.Timedelta(days=2), monday + pd.Timedelta(days=4))
+    covered = day.min() <= monday - pd.Timedelta(days=2) and day.max() >= monday + pd.Timedelta(days=4)
+    return bool(covered and c.loc[inside, "articles"].sum() == 0)
 
 
 def spent(ledger: Path, now=None) -> float:
@@ -123,7 +139,7 @@ def coverage(found: pd.DataFrame, weeks: pd.DataFrame, universe: pd.DataFrame, t
             ids = s.loc[s["sel_rank"] <= top, "stock_id"]
             row[f"top {top}"], row[f"top {top}, in title or link"] = ids.isin(any_).mean(), ids.isin(titled).mean()
         per = f.groupby("stock_id")["url"].nunique().sort_values(ascending=False)
-        row["share of ten most covered"] = per.head(10).sum() / max(per.sum(), 1)
+        row["share of ten most covered"] = per.head(10).sum() / per.sum() if len(per) else np.nan
         rows.append(row)
     return pd.DataFrame(rows)
 

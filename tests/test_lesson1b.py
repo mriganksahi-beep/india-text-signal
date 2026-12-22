@@ -173,3 +173,21 @@ def test_a_week_without_news_does_not_stop_the_run():
     w = next(newsaudit.choose_weeks(s["dates"][s["dates"] >= "2015-03-01"]).itertuples())
     empty = newsaudit.attribute(synthetic_news.week(s, w)[0].iloc[:0], s["names"], w, pd.DataFrame({"stock_id": ["A"], "sel_rank": [1]}))
     assert len(empty) == 0 and len(newsaudit.readable(empty)) == 0
+
+
+def test_a_week_in_which_the_source_was_down_counts_as_no_news(tmp_path):
+    days = pd.date_range("2025-05-01", "2025-08-01")
+    n = [0 if pd.Timestamp("2025-06-15") <= d <= pd.Timestamp("2025-07-01") else 4000 for d in days]
+    pd.DataFrame({"day": days.date, "site": "one.in", "articles": n}).to_parquet(tmp_path / "counts.parquet")
+    nothing = lambda: pd.DataFrame([], columns=newsaudit.WEEK_COLUMNS)
+    down = newsaudit.fetch(tmp_path / "week_20250623.parquet", nothing, "q")
+    assert len(down) == 0 and len(newsaudit.fetch(tmp_path / "week_20250623.parquet", None, "q")) == 0
+    for other in ("week_20250714", "week_20250616", "week_20250804"):     # normal, only partly down, and beyond the counts
+        with pytest.raises(RuntimeError, match="nothing was saved"):
+            newsaudit.fetch(tmp_path / f"{other}.parquet", nothing, "q")
+    s = synthetic_news.make()
+    weeks = newsaudit.choose_weeks(s["dates"][s["dates"] >= "2015-03-01"]).head(2)
+    u = pd.DataFrame({"session": weeks["last"], "stock_id": "A", "sel_rank": 1})
+    found = pd.DataFrame({"monday": [weeks["monday"][0]], "url": ["x"], "stock_id": ["A"], "how": ["title"]})
+    assert list(newsaudit.coverage(found, weeks, u, (1,))["top 1"]) == [1.0, 0.0]
+
