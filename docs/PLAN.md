@@ -147,3 +147,9 @@ The text score has four parts, fixed in kind now and in detail before Lesson 3: 
   - the author's answers to the hand check are tied to the sample they judge.
 
   The rules and thresholds are unchanged. The review used the same 20 files as the survey. None of them falls in 2025, although the layout changed between February 2024 and May 2026, so that year deserves attention in the hand check.
+- **2026-12-22.** **Lesson 1 run on the full archive: REJECTED.** L1a fails (93.9% of sessions usable against 98%; 18.1% in 2022 against 95%) and L1c fails (14.5% of the top 100 covered in 2022 against 60%). L1b passes (99.1% of filings matched). L1d was not carried out, because it can no longer change the verdict. No return was examined.
+  - *Cause.* Of 240 unusable sessions, 203 form one unbroken stretch from 22 February to 16 December 2022. Others fall in 2023 (18), 2024 (13), 2025 (2), 2018 (2), 2015 (1) and 2012 (1). Six of the affected files, from 2018, 2022 (three), 2023 and 2024, were read directly. They hold fund notices and no company filings, and the board-meetings file beside each is empty. The fault is in the source, not in the reader. When filings return in December 2022 there is no backlog, so the missing ones are not recovered later.
+  - *Setting 2022 aside would not rescue the source under these rules:* 2023 (92.7%) and 2024 (94.8%) also fall below 95%.
+  - *What passes.* From 2011 to 2020, 99.8% of sessions are usable, and every year from 2016 except 2022 meets L1c.
+  - *Also noted.* On an average day only 7% to 16% of the top 100 file anything with content, by the crude marker, in the years from 2016 other than 2022.
+  - *Consequence, as fixed in advance:* the project does not go on to Lesson 2 with this source. GDELT is assessed next, before any return is examined.
