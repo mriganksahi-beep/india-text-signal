@@ -23,8 +23,9 @@ EXAMS = {"BSE", "ITI", "EPL"}
 EXCHANGES_AND_PRESS = {"BSE", "NDTV", "TV18BRDCST", "NETWORK18", "HTMEDIA", "HMVL", "DBCORP", "JAGRAN", "TVTODAY"}      # GDELT lists these as sources
 PRESS = re.compile(r"(?i)\s[-–—|]\s[^-–—|]*\b(ndtv|tv18|network18|news18|times|mint|livemint|moneycontrol|standard|express|hindu|business ?line|firstpost|"
                    r"business today|zee ?biz|zee business|bloomberg|bq ?prime|news|india today|herald|iifl|outlook|forbes)\b[^-–—|]*$")
+RANKS = r"(guv|gov|governor|gen|genl|general|col|colonel|cdr|cmdr|commander|governorship)s?\b(?! (insurance|counsel))"
 NO_PLURAL = {"indian bank", "union bank", "federal bank", "corporation bank", "indigo", "jio", "central bank of india"}
-MATCHER_VERSION = 2                      # part of the approval code, so that a change of method asks for approval again
+MATCHER_VERSION = 3                      # part of the approval code, so that a change of method asks for approval again
 MAX_LISTED = 5                           # an article whose organisations include more of our stocks than this is a round-up
 
 
@@ -58,7 +59,8 @@ def link_words(url: str) -> str:
     if not re.search(r"[-_+ ]", best):
         return ""
     words = normalise(re.sub(r"\.\w{2,5}$", "", best))
-    words = re.sub(r"\bl t\b|^lt\b", "l and t", words)      # links drop the '&' of L&T and M&M
+    # links drop the '&' of L&T and M&M; but 'lt guv' is a lieutenant governor
+    words = re.sub(rf"(\bl t|^lt)\b(?! {RANKS})", "l and t", words)
     return re.sub(r"\bm m\b|^mm\b", "m and m", words)
 
 

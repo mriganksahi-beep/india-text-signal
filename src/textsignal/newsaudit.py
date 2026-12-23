@@ -16,6 +16,7 @@ from textsignal.audit import sample_hash
 from textsignal.names import SAME_COMPANY, Matcher, readable_words
 
 RULES = {"G1": 0.98, "G1_year": 0.95, "G2": 0.60, "G3": 0.90, "G4": 0.80}
+CLOSED = {1}                             # attempts whose verdict is recorded in docs/PLAN.md and may not be drawn again
 LOW, AROUND, MIN_WORDS, N_CHECK, SEED = 0.25, 41, 4, 200, 20261222
 
 
@@ -97,8 +98,11 @@ def query_frame(client, sql: str, cap_gb: float, columns, ledger: Path) -> pd.Da
 WEEK_COLUMNS = ["day", "site", "url", "title", "organisations", "tone", "listed"]
 
 
-def attribute(articles: pd.DataFrame, names: pd.DataFrame, week, stocks: pd.DataFrame) -> pd.DataFrame:
-    """One row per article and stock it names: url, stock_id, how, and what a reader would need to check it."""
+def attribute(articles: pd.DataFrame, names: pd.DataFrame, week, stocks: pd.DataFrame, mentions: bool = False) -> pd.DataFrame:
+    """One row per article and stock it names: url, stock_id, how, and what a reader would need to check it.
+
+    Only articles that name the stock in their title or link are kept. ``mentions=True`` also keeps those in which GDELT
+    merely lists it among the organisations. That was the first attempt, and it failed the hand check (docs/PLAN.md)."""
     m = Matcher(names, week.last, set(stocks["stock_id"]))
     a = articles.drop_duplicates("url")
     rows = []
@@ -106,6 +110,8 @@ def attribute(articles: pd.DataFrame, names: pd.DataFrame, week, stocks: pd.Data
         title = r.title if isinstance(r.title, str) else ""
         orgs = r.organisations if isinstance(r.organisations, str) else ""
         for sid, how in m.article(title, r.url, orgs, bool(r.listed)).items():
+            if how == "mention" and not mentions:
+                continue
             rows.append((week.monday, r.day, r.site, r.url, title, orgs, r.tone, bool(r.listed), sid, how))
     out = pd.DataFrame(rows, columns=["monday", "day", "site", "url", "title", "organisations", "tone", "listed", "stock_id", "how"])
     out["monday"] = pd.to_datetime(out["monday"])
@@ -155,6 +161,9 @@ def draw_check(found: pd.DataFrame, attempt: int = 1, seen=(), n: int = N_CHECK,
 
     ``attempt``: 1 for the first check, 2 after a repair, and so on; each has its own draw. ``seen``: links already checked
     in earlier attempts, which are left out, so that a repair is never judged on the articles that prompted it."""
+    if attempt in CLOSED and not found["site"].isin(["one.in", "far.example"]).all():      # those two are the artificial websites
+        raise RuntimeError(f"Attempt {attempt} is closed: its result is recorded. In the settings, set ATTEMPT = {max(CLOSED) + 1}, "
+                           "CHECKED = '', WRONG = None and PRICE_ONLY = [], then run all cells again.")
     f = found[~found["url"].isin(set(seen)) & ~found["stock_id"].isin(set(SAME_COMPANY))].sort_values(["monday", "url", "stock_id"])
     year = f["monday"].dt.year
     years, rng = sorted(year.unique()), np.random.default_rng([seed, attempt])

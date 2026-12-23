@@ -9,7 +9,7 @@ Every hypothesis and the rule for confirming it are written in the [research log
 | Lesson | Question | Status |
 |---|---|---|
 | 1 | Is the archive of announcements complete enough to test on? | **No, under the rules set in advance.** Company filings are absent from the source for most of 2022 ([results](results/lesson1/RESULTS.md)). A second source, GDELT, is assessed next |
-| 1b | Is GDELT, a record of online news, a usable source instead? | Code written and independently reviewed; not yet run |
+| 1b | Is GDELT, a record of online news, a usable source instead? | In progress. Supply and coverage pass; in a first check too many articles only mentioned the company in passing, so the matching has been narrowed and is being checked again |
 
 No announcement text, no news text and no market data are published here; see the [data notice](DATA_NOTICE.md). The code and documents were written with Claude (Anthropic) working under my direction. The research questions, the decisions at each step and the conclusions are mine.
 

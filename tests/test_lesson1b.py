@@ -70,6 +70,24 @@ def test_a_long_outage_is_seen():
         assert (~c["enough"]).sum() == gone
 
 
+def test_a_lieutenant_is_not_larsen_and_toubro():
+    link = lambda w: set(match(url=f"https://www.example.in/news/{w}/"))
+    assert not link("lt-guv-reviews-the-vaccination-drive") and not link("lt-gen-sharma-takes-command")
+    assert not link("lt-guvs-order-challenged") and not link("l-t-governors-powers-defined") and not link("maruti-raos-daughter-returns")
+    assert link("lt-general-counsel-resigns") == link("lt-wins-a-large-order") == link("l-t-wins-an-order") == {"LT"}
+    assert not match("Veteran actor Maruti Rao remembered by friends") and match("Maruti sales rise in March")
+
+
+def test_passing_mentions_are_left_out():
+    s = synthetic_news.make()
+    w = next(newsaudit.choose_weeks(s["dates"][s["dates"] >= "2015-03-01"]).itertuples())
+    stocks = pd.DataFrame({"stock_id": list(s["full"]), "sel_rank": range(1, 41)})
+    a = synthetic_news.week(s, w)[0]
+    both, kept = newsaudit.attribute(a, s["names"], w, stocks, mentions=True), newsaudit.attribute(a, s["names"], w, stocks)
+    assert set(both["how"]) == {"title", "mention"} and set(kept["how"]) == {"title"}
+    assert len(kept) == (both["how"] == "title").sum()
+
+
 def test_names_follow_the_date_the_website_and_the_universe():
     assert set(match("Tata Motors sales rise", day="2026-05-01")) == {"TMCV"}
     assert set(match("KPIT Technologies wins a contract", day="2018-01-05")) == {"BSOFT"}
@@ -109,7 +127,7 @@ def run(**kw):
     for w in weeks.itertuples():
         a, t = synthetic_news.week(s, w)
         m = newsaudit.members(u, w)
-        found.append(newsaudit.attribute(a, s["names"], w, m))
+        found.append(newsaudit.attribute(a, s["names"], w, m, mentions=True))
         truth |= {(url, i) for url, i in t if i in set(m["stock_id"])}
     found = pd.concat(found, ignore_index=True)
     cont = newsaudit.continuity(synthetic_news.counts(s, sessions), sessions)
@@ -166,6 +184,13 @@ def test_a_second_attempt_draws_new_articles():
     one = newsaudit.draw_check(found)
     two = newsaudit.draw_check(found, 2, one["url"])
     assert len(two) == 200 and not set(one["url"]) & set(two["url"])
+
+
+def test_a_closed_attempt_cannot_be_drawn_again():
+    _, _, found, *_ = run()
+    with pytest.raises(RuntimeError, match="ATTEMPT = 2"):
+        newsaudit.draw_check(found.assign(site="livemint.com"), 1)
+    assert len(newsaudit.draw_check(found.assign(site="livemint.com"), 2)) == 200
 
 
 def test_a_week_without_news_does_not_stop_the_run():
