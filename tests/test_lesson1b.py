@@ -188,9 +188,53 @@ def test_a_second_attempt_draws_new_articles():
 
 def test_a_closed_attempt_cannot_be_drawn_again():
     _, _, found, *_ = run()
-    with pytest.raises(RuntimeError, match="ATTEMPT = 2"):
+    with pytest.raises(RuntimeError, match="ATTEMPT = 3"):
         newsaudit.draw_check(found.assign(site="livemint.com"), 1)
-    assert len(newsaudit.draw_check(found.assign(site="livemint.com"), 2)) == 200
+    with pytest.raises(RuntimeError, match="Attempt 2 is closed"):
+        newsaudit.draw_check(found.assign(site="livemint.com"), 2)
+    assert len(newsaudit.draw_check(found.assign(site="livemint.com"), 3)) == 200
+
+
+# faults of the kinds met in the second attempt, in invented words
+@pytest.mark.parametrize("title,url,day,expected", [
+    ("Broker's call: L&T Fin (Buy)", "", "2024-01-04", {"LTF"}),
+    ("", "https://www.moneycontrol.com/news/experts-pick-a-stock-idea-for-today-123.html", "2019-02-04", set()),
+    ("Idea shares fall after results", "", "2017-02-13", {"IDEA"}),
+    ("RRB NTPC practice paper with answers", "", "2024-09-25", set()),
+    ("NTPC commissions a solar plant", "", "2024-09-25", {"NTPC"}),
+    ("SBI PO recruitment notification is out", "", "2024-09-25", set()),
+    ("NTPC admit card released, download here", "", "2024-09-25", set()),
+    ("Six scholars receive the Infosys Prize", "", "2024-09-25", set()),
+    ("Exide Life Insurance names a new chief", "", "2018-09-25", set()),
+    ("Global Pumps Market Report 2021: Key Players Cipla, Lupin", "", "2021-09-25", set()),
+    ("Punjab National Bank vs A Kumar on 1 March, 2022", "https://indiankanoon.org/doc/1/", "2022-03-02", set()),
+    ("Buy Lupin tomorrow for a big target", "https://mmb.moneycontrol.com/forum-topics/stocks/lupin-1.html", "2021-03-02", set()),
+    ("Accenture results lift the mood", "https://www.livemint.com/market/accenture-results-tcs-infosys-wipro-117.html", "2024-09-27", set()),
+    ("fullstory", "https://www.outlookindia.com/newsscroll/lupin-shares-jump-after-results/119", "2020-11-10", {"LUPIN"}),
+    ("Rural demand is stable, says Motilal Oswal", "", "2025-11-04", set()),
+    ("Motilal Oswal midcap fund doubles money", "", "2025-11-04", set()),
+    ("Motilal Oswal expects Nifty to hit a new high", "", "2025-11-04", set()),
+    ("SEBI fines Motilal Oswal", "", "2025-11-04", {"MOTILALOFS"}),
+    ("RBI bars IIFL Finance from gold loans", "", "2024-03-05", {"IIFL"}),
+    ("Dixon Technologies shares surge on 25% earnings CAGR guidance", "", "2024-09-25", {"DIXON"}),
+    ("Maruti Suzuki expects car market growth to slow in 2024", "", "2024-01-05", {"MARUTI"}),
+    ("Infosys cuts guidance as market outlook worsens", "", "2024-01-05", {"INFY"}),
+    ("Adani Ports signs prelim pact for port", "", "2024-01-05", {"ADANIPORTS"}),
+    ("Infosys recruitment 2024: company to hire 20,000 freshers", "", "2024-01-05", {"INFY"}),
+    ("NBCC Recruitment 2020: 100 vacancies notified", "", "2020-11-10", set()),
+    ("Lupin Q2", "https://www.example.in/a/b", "2020-11-10", {"LUPIN"}),
+    ("Reliance Industries profit rises", "https://www.example.in/forum-for-growth/reliance-1", "2020-11-10", {"RELIANCE"}),
+    ("HDFC Q4 results today: what to expect", "", "2023-04-14", set()),
+    ("HDFC cuts home loan rates", "", "2023-04-14", {"HDFC"}),
+    ("HDFC Ltd profit rises", "", "2023-04-14", {"HDFC"}),
+    ("HDFC cuts home loan rates", "", "2024-04-14", {"HDFCBANK"}),
+])
+def test_faults_of_the_second_attempt(title, url, day, expected):
+    assert set(match(title, url, day=day)) == expected
+
+
+def test_the_foreign_parent_is_not_the_indian_company():
+    assert not match("Colgate-Palmolive raises its dividend", listed=False) and match("Colgate-Palmolive India raises prices", listed=False)
 
 
 def test_a_week_without_news_does_not_stop_the_run():

@@ -37,11 +37,11 @@ NAMES_APPROVED = ''                      # the code shown in section 2, once you
 CHECKED = ''                             # the code shown in section 6, once you have checked the 200 articles
 WRONG = None                             # then the numbers of the articles that are NOT about the company named, e.g. [12, 87]; [] if none
 PRICE_ONLY = []                          # the numbers of the articles that only report a move in the share price
-ATTEMPT = 1                              # 2 after a repair of the matching, and so on: draws 200 new articles
+ATTEMPT = 3                              # attempts 1 and 2 are closed; each new one draws 200 new articles
 DRY_RUN = False                          # True: run on artificial news with planted traps, without Google
 BUDGET_GB = 900                          # stop if this month's use, with what is still to be collected, would exceed this
 DATA = '/content/drive/MyDrive/india-ml-vs-factors-data'
-NB_VERSION = '2026-12-22a'               # must match textsignal.NOTEBOOK_VERSIONS['lesson1b']
+NB_VERSION = '2026-12-24a'               # must match textsignal.NOTEBOOK_VERSIONS['lesson1b']
 
 # %%
 import os, sys, subprocess
@@ -171,7 +171,7 @@ del parts, articles; gc.collect()
 # ## 4. The rules
 
 # %%
-earlier = [pd.read_parquet(STORE / f'check_{k}.parquet')['url'] for k in range(1, ATTEMPT)]      # articles checked before a repair
+earlier = [pd.read_parquet(STORE / f'check_{k}.parquet')['url'] for k in range(1, ATTEMPT) if not DRY_RUN]      # articles checked before a repair
 check = newsaudit.draw_check(found, ATTEMPT, pd.concat(earlier) if earlier else ())
 CODE = newsaudit.check_code(check)
 assert len(check) == newsaudit.N_CHECK, f'only {len(check)} articles could be drawn'
@@ -236,9 +236,15 @@ print(f"top {TOP} stocks without news in the week of {last['monday'].date()}:", 
 # Below are 200 attributed articles, drawn at random in equal numbers from each year. For each, decide whether the article is
 # about the company named in bold.
 #
-# - **Right:** the company named is the listed company, and the article reports something about it.
-# - **Wrong:** it is another firm, a foreign parent or a namesake; or the company appears only in passing, for example as a
-#   sponsor or as the broker giving a view on another stock.
+# - **Right:** the article reports something about the listed company, its subsidiaries or its products. This includes an entry in
+#   a list of stocks in the news, a broker's recommendation, a comparison of rates or prices that includes it, an accident, a
+#   lawsuit, and a mere move in its share price.
+# - **Wrong:** it is about another firm, a foreign parent, a namesake, a fund or a foundation. Or the company is only a person's
+#   present or former employer, a sponsor, a place, the giver of an opinion, or one name in a market research report. Or the page
+#   is an examination notice, a court document or a message board.
+# - **If you cannot decide, count it as wrong.**
+#
+# Judge all 200 yourself before asking for anyone else's opinion.
 #
 # The title or the words of the link are usually enough. Where they are not, open the link; if it no longer works, judge by
 # what is shown. Enter the numbers of the wrong ones in `WRONG`. Enter in `PRICE_ONLY` those that only report a move in the
@@ -250,7 +256,7 @@ full = name_list[name_list['source'].isin(['full name', 'planted'])].drop_duplic
 def card(r):
     e = lambda s: html.escape(str(s))
     link = f"<a href='{e(r.url)}' target='_blank' rel='noreferrer'>link</a>" if str(r.url).startswith(('http://', 'https://')) else ''
-    words = r.title and html.unescape(r.title) or names.link_words(r.url) or '(no readable words)'
+    words = names.has_title(r.title) and html.unescape(r.title) or names.link_words(r.url) or '(no readable words)'
     where = 'named in the title or link' if r.how == 'title' else 'named among the organisations: ' + ', '.join(dict.fromkeys(r.organisations.split(';')))[:200]
     return (f"<div style='margin:10px 0;font-size:13px'><b>{r.id}. {e(full.get(r.stock_id, r.stock_id))} ({e(r.stock_id)})</b> · {r.day} · {e(r.site)} · {link}<br>"
             f"{e(words)}<br><span style='color:#888'>{e(where)}</span></div>")

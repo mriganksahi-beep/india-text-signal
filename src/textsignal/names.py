@@ -25,8 +25,40 @@ PRESS = re.compile(r"(?i)\s[-–—|]\s[^-–—|]*\b(ndtv|tv18|network18|news18
                    r"business today|zee ?biz|zee business|bloomberg|bq ?prime|news|india today|herald|iifl|outlook|forbes)\b[^-–—|]*$")
 RANKS = r"(guv|gov|governor|gen|genl|general|col|colonel|cdr|cmdr|commander|governorship)s?\b(?! (insurance|counsel))"
 NO_PLURAL = {"indian bank", "union bank", "federal bank", "corporation bank", "indigo", "jio", "central bank of india"}
-MATCHER_VERSION = 3                      # part of the approval code, so that a change of method asks for approval again
+MATCHER_VERSION = 4                      # part of the approval code, so that a change of method asks for approval again
 MAX_LISTED = 5                           # an article whose organisations include more of our stocks than this is a round-up
+
+
+# pages that name a company but are not news about it (docs/PLAN.md, third attempt)
+EXAM = re.compile(r"\b(rrb|prelims|admit cards?|answer keys?|hall tickets?|syllabus|cut off marks|question papers?|important questions|sarkari|ibps|"
+                  r"(clerk|po|apprentices?|recruitment) (exam|results?|notification|vacancy|vacancies)|"
+                  r"recruitment\b.*\b(posts?|vacancy|vacancies|vacancys|apply|applications?|notification|notified))\b")
+MARKET_REPORT = re.compile(r"\bkey players\b|\bmarkets? (size|share|research|swot|analysis|forecast|insights|reports?)\b.*\b(20\d\d|analysis|featuring|manufacturers)\b|"
+                           r"\bmarket\b.*\bcagr\b.*\b20[23]\d\b")
+FORUM = re.compile(r"(?i)//(mmb|forums?|boards?)\.|/forums?/|/forum-topics/|/thread-message")
+COURT = re.compile(r"(?i)//(www\.)?(indiankanoon\.org|casemine\.com)")
+FUNDS = re.compile(r"\b(funds?(?! ?rais)|mutual|etfs?|sips?|nav|nfo|schemes?)\b")
+# words that show a broker is itself the subject: it is fined, sold or bought
+BROKER_IS_SUBJECT = re.compile(r"\b(sebi|rbi|fined|fines|penalty|penalised|bars|barred|stake|acquires?|acquisition|merger|demerger|arbitration|lawsuit)\b")
+OPINION = re.compile(r"\b(expects?|sees|says|said|bullish|bearish|prefers?|nifty|sensex|outlook|view|picks?|insights)\b")
+# Until July 2023 plain 'HDFC' was the mortgage lender, but writers also used it for HDFC Bank. It counts only beside a word
+# that belongs to the lender.
+LENDER = re.compile(r"\b(home loans?|housing|prime lending|mortgages?|ltd|limited|deepak parekh|keki mistry|renu (sud )?karnad|rplr)\b")
+
+
+def not_news(title: str, url: str) -> str:
+    """'exam', 'market report', 'forum' or 'court' for a page that is no news about the companies it names, else ''."""
+    if FORUM.search(url or ""):
+        return "forum"
+    if COURT.search(url or ""):
+        return "court"
+    for text in (title_words(title).replace("|", " "), link_words(url)):
+        text = " ".join(text.split())
+        if EXAM.search(text):
+            return "exam"
+        if MARKET_REPORT.search(text):
+            return "market report"
+    return ""
 
 
 def normalise(text: str, breaks: bool = False) -> str:
@@ -47,6 +79,12 @@ def title_words(title: str) -> str:
     """A title without the name of the website at its end, ready to be searched."""
     title = html.unescape(title or "")
     return normalise(PRESS.sub("", title), breaks=True)
+
+
+def has_title(title: str) -> bool:
+    """Is there a real title? A placeholder of one plain word, such as 'fullstory', does not count."""
+    title = html.unescape(title or "").strip()
+    return bool(title) and (not title.isascii() or len(title.split()) > 1)
 
 
 def link_words(url: str) -> str:
@@ -110,15 +148,26 @@ class Matcher:
 
     def article(self, title: str, url: str, organisations: str, listed: bool) -> dict[str, str]:
         """stock_id -> 'title' (named in the title or link) or 'mention' (only among the organisations)."""
-        found, heads = {}, [title_words(title), link_words(url)]
+        if not_news(title, url):
+            return {}
+        # what a reader sees: the title, or the words of the link where GDELT gives no title. A name that stands only in the
+        # link of an article with a title is usually a search word, not the subject.
+        found, heads = {}, [title_words(title) if has_title(title) else link_words(url)]
+        everything = title_words(title) + " " + link_words(url)
         advice = any(BROKER_CUES & set(t.split()) for t in heads)
-        for text in dict.fromkeys(heads):
+        for text in heads:
             hits = self.scan(text)
             for sid, rule, cue, at in hits:
                 if not self._counts(sid, rule, cue, listed):
                     continue
-                if advice and sid in BROKERS and (at > 0 or len(hits) > 1):
-                    continue             # 'Buy X, says Motilal Oswal' is about X
+                if sid in BROKERS and not (BROKER_IS_SUBJECT.search(text) and "target" not in text.split()):
+                    # 'Buy X, says Motilal Oswal' is about X; a view on the market or a fund for sale is not news of the broker
+                    if advice and (at > 0 or len(hits) > 1):
+                        continue
+                    if not cue and (at > 0 or advice or len(hits) > 1 or FUNDS.search(everything) or OPINION.search(text)):
+                        continue
+                if sid == "HDFC" and text.split()[at:at + 1] == ["hdfc"] and not LENDER.search(everything):
+                    continue
                 found[sid] = "title"
         extra = set()
         for org in (organisations or "").split(";"):

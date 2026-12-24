@@ -16,7 +16,10 @@ from textsignal.audit import sample_hash
 from textsignal.names import SAME_COMPANY, Matcher, readable_words
 
 RULES = {"G1": 0.98, "G1_year": 0.95, "G2": 0.60, "G3": 0.90, "G4": 0.80}
-CLOSED = {1}                             # attempts whose verdict is recorded in docs/PLAN.md and may not be drawn again
+CLOSED = {1, 2}                             # attempts whose verdict is recorded in docs/PLAN.md and may not be drawn again
+# links (as fingerprints) whose titles were seen while the matching was repaired for the third attempt: never drawn
+SEEN_IN_REPAIR = {"27db4dbcbe62ffd5", "4832121751a51dd5", "617797ee392b1832", "d1552371745617b7",
+                  "d49f1baf84700663", "e6cd434cd57d1e4c", "f1ffd8415b1b6f94"}
 LOW, AROUND, MIN_WORDS, N_CHECK, SEED = 0.25, 41, 4, 200, 20261222
 
 
@@ -164,7 +167,8 @@ def draw_check(found: pd.DataFrame, attempt: int = 1, seen=(), n: int = N_CHECK,
     if attempt in CLOSED and not found["site"].isin(["one.in", "far.example"]).all():      # those two are the artificial websites
         raise RuntimeError(f"Attempt {attempt} is closed: its result is recorded. In the settings, set ATTEMPT = {max(CLOSED) + 1}, "
                            "CHECKED = '', WRONG = None and PRICE_ONLY = [], then run all cells again.")
-    f = found[~found["url"].isin(set(seen)) & ~found["stock_id"].isin(set(SAME_COMPANY))].sort_values(["monday", "url", "stock_id"])
+    known = found["url"].map(lambda u: hashlib.sha256(str(u).encode()).hexdigest()[:16] in SEEN_IN_REPAIR).astype(bool)
+    f = found[~known & ~found["url"].isin(set(seen)) & ~found["stock_id"].isin(set(SAME_COMPANY))].sort_values(["monday", "url", "stock_id"])
     year = f["monday"].dt.year
     years, rng = sorted(year.unique()), np.random.default_rng([seed, attempt])
     extra = set(rng.permutation(years)[:n % len(years)])
